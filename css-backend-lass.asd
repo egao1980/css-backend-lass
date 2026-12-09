@@ -1,7 +1,7 @@
 (defsystem "css-backend-lass"
   :version "0.1.0"
   :description "css-protocol backend: LASS S-expressions to the stylesheet model, with unit arithmetic, colours, :let*, :include and an ASDF stylesheet component"
-  :author "egao1980"
+  :author "Nikolai Matiushev"
   :license "MIT"
   :depends-on ((:version "css-protocol" "0.1.0")
                (:version "lass" "0.6.0")
