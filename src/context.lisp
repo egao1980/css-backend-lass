@@ -21,6 +21,12 @@ LASS:COMPILE-SHEET users are unaffected.")
 (defvar *include-stack* '()
   "Truenames of the LASS files being compiled, outermost first.")
 
+(defvar *include-files-recording* nil
+  "True while an ASDF compile records the files read through :INCLUDE.")
+(defvar *included-files* '()
+  "Namestrings of the files read through :INCLUDE during the current compile,
+newest first. Recorded only while *INCLUDE-FILES-RECORDING* is true.")
+
 (defparameter +skipped+
   (let ((nul (code-char 0)))
     (format nil "~Ccss-backend-lass-skipped~C" nul nul))

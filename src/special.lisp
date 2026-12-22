@@ -74,7 +74,12 @@ another designator (same BASE), SKIP-INVALID returns (values NIL NIL)."
                    (if cause
                        (make-condition 'lass-file-error
                                        :input designator :pathname path :cause cause)
-                       (return (values forms (or truename path))))))))
+                       (let ((file (or truename path)))
+                         (when (and *include-files-recording* *include-stack*)
+                           (let ((name (namestring file)))
+                             (unless (member name *included-files* :test #'string=)
+                               (push name *included-files*))))
+                         (return (values forms file))))))))
       (restart-case (error problem)
         (use-value (new-designator)
           :report "Read another LASS file (resolved against the same base)."
