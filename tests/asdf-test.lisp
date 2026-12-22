@@ -77,6 +77,31 @@
       (ok (and (probe-file plain) (equal "i{x:y}" (%read-utf-8 plain)))
           "without :output: NAME.css next to the source"))))
 
+(deftest asdf-component-recompiles-when-included-file-changes
+  (with-fixture-system (dir)
+    (asdf:load-system "lass-sheet-fixture")
+    (let ((sheet (merge-pathnames "css/sheet.css" dir))
+          (part (merge-pathnames "src/part.lass" dir))
+          (component (asdf:find-component "lass-sheet-fixture" '("src" "sheet"))))
+      (ok (search "margin: 0;" (%read-utf-8 sheet)))
+      (let ((inputs (mapcar #'namestring
+                            (asdf/session:with-asdf-session (:override t :override-cache t)
+                              (asdf:input-files (asdf:make-operation 'asdf:compile-op)
+                                                component)))))
+        (ok (member (namestring (truename part)) inputs :test #'equal)
+            "an :include'd file is an ASDF input"))
+      (sleep 1.1)
+      (with-open-file (out part :direction :output :if-exists :supersede
+                                :external-format :utf-8)
+        (write-string "(body :margin 1px)" out)
+        (terpri out))
+      (asdf/session:with-asdf-session (:override t :override-cache t)
+        (asdf:load-system "lass-sheet-fixture"))
+      (let ((css (%read-utf-8 sheet)))
+        (ok (search "margin: 1px;" css)
+            (format nil "editing an included file rebuilds the stylesheet (~s)" css))
+        (ok (not (search "margin: 0;" css)))))))
+
 (deftest asdf-component-recompiles-over-old-output
   (with-fixture-system (dir)
     (let ((plain (merge-pathnames "src/plain.css" dir)))
