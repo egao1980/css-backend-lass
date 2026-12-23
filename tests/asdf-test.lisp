@@ -102,6 +102,23 @@
             (format nil "editing an included file rebuilds the stylesheet (~s)" css))
         (ok (not (search "margin: 0;" css)))))))
 
+(deftest invalid-sidecar-rebuilds-stylesheet
+  (with-fixture-system (dir)
+    (asdf:load-system "lass-sheet-fixture")
+    (let ((sheet (merge-pathnames "css/sheet.css" dir))
+          (sidecar (merge-pathnames "css/sheet.lass-includes" dir))
+          (part (merge-pathnames "src/part.lass" dir)))
+      (loop for broken in '("" "(" "(42)" "NIL extra")
+            for margin from 1 do
+              (with-open-file (out sidecar :direction :output :if-exists :supersede)
+                (write-string broken out))
+              (with-open-file (out part :direction :output :if-exists :supersede)
+                (format out "(body :margin ~Dpx)~%" margin))
+              (asdf/session:with-asdf-session (:override t :override-cache t)
+                (asdf:load-system "lass-sheet-fixture"))
+              (ok (search (format nil "margin: ~Dpx;" margin) (%read-utf-8 sheet)))
+              (ok (search "part.lass" (%read-utf-8 sidecar)))))))
+
 (deftest asdf-component-recompiles-over-old-output
   (with-fixture-system (dir)
     (let ((plain (merge-pathnames "src/plain.css" dir)))

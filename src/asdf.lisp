@@ -30,13 +30,16 @@
   (make-pathname :type "lass-includes" :defaults output))
 
 (defun %read-included-files (output)
-  "The include namestrings recorded for OUTPUT, or NIL when unreadable."
+  "Return the include names and a second value true for a valid record, even NIL."
   (handler-case
       (with-open-file (in (%includes-file output) :external-format :utf-8)
         (with-standard-io-syntax
-            (let ((*read-eval* nil))
-              (let ((names (read in nil nil)))
-                (and (listp names) (every #'stringp names) names)))))
+            (let* ((*read-eval* nil)
+                   (names (read in)))
+              (when (and (listp names) (list-length names)
+                         (every #'stringp names)
+                         (eq in (read in nil in)))
+                (values names t)))))
     (error () nil)))
 
 (defun %write-included-files (output names)
@@ -76,9 +79,9 @@ the css-protocol model at COMPILE-OP."))
             collect (uiop:parse-native-namestring name)))))
 
 (defmethod asdf:operation-done-p ((op asdf:compile-op) (c lass-stylesheet))
-  "An output without its include sidecar is stale (pre-0.1.1 or deleted)."
+  "A missing or unreadable include record makes the stylesheet stale."
   (let ((output (first (asdf:output-files op c))))
-    (and output (probe-file (%includes-file output)) t)))
+    (and output (nth-value 1 (%read-included-files output)))))
 
 (defmethod asdf:perform ((op asdf:load-op) (c lass-stylesheet))
   t)
