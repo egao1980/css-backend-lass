@@ -21,7 +21,7 @@
   :in-order-to ((test-op (test-op "css-backend-lass/tests"))))
 
 (defsystem "css-backend-lass/tests"
-  :depends-on ("css-backend-lass" (:version "rove" "0.11.1"))
+  :depends-on ("css-backend-lass" (:version "rove" "0.15.1") (:version "rove-fixtures" "0.1.2"))
   :pathname "tests"
   :serial t
   :components ((:file "package")
