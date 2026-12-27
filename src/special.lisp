@@ -4,10 +4,11 @@
 (in-package #:css-backend-lass)
 
 ;;; #(name) with no binding: CSS-INVALID-VALUE inside backend compiles.
-;;; Strings are not SIMPLE-VECTORs, so literals never reach this method.
+;;; Specialized on VECTOR: SIMPLE-VECTOR is a type and need not be a class (CLHS
+;;; 4.3.7). Strings are not SIMPLE-VECTORs, so literals go on to the next method.
 
-(defmethod lass:resolve :around ((thing simple-vector))
-  (if (and *in-backend* (plusp (length thing)))
+(defmethod lass:resolve :around ((thing vector))
+  (if (and *in-backend* (simple-vector-p thing) (plusp (length thing)))
       (multiple-value-bind (value found) (gethash (aref thing 0) lass:*vars*)
         (declare (ignore value))
         (if found
